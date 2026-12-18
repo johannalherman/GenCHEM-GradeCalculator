@@ -1,0 +1,1118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lab Course Grade Calculator</title>
+  <!-- Load Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Load Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Custom scrollbar and clean number input styling for embedded iframe use */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      opacity: 1;
+    }
+    body {
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-indigo-100 selection:text-indigo-900">
+
+  <!-- Main Container optimized for Google Sites Embed -->
+  <div class="max-w-5xl mx-auto px-3 sm:px-6 py-4 sm:py-6">
+
+    <!-- Top Header & Action Controls -->
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-indigo-600 text-white font-bold text-sm shadow-sm">
+            %
+          </span>
+          <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900">
+            Course Grade &amp; Potential Calculator
+          </h1>
+        </div>
+        <p class="text-xs sm:text-sm text-slate-500 mt-1">
+          Enter your graded scores below. Leave ungraded or future assignments blank. Changes auto-save in your browser.
+        </p>
+      </div>
+
+      <!-- Utility Buttons -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          id="btn-reset"
+          class="px-3 py-2 text-xs font-semibold rounded-lg bg-rose-50 border border-rose-200 text-rose-700 hover:bg-rose-100 transition shadow-sm"
+        >
+          Reset All
+        </button>
+      </div>
+    </header>
+
+    <!-- Inline Notification Banner (replaces alert/confirm) -->
+    <div id="toast-banner" class="hidden mb-4 p-3 rounded-xl border text-xs sm:text-sm font-medium flex items-center justify-between transition-all">
+      <span id="toast-message"></span>
+      <div id="toast-actions" class="flex items-center gap-2 ml-3"></div>
+    </div>
+
+    <!-- Sticky Summary Dashboard -->
+    <section aria-label="Grade Summary" class="sticky top-2 z-30 bg-white/95 backdrop-blur-md border border-slate-200/90 rounded-2xl shadow-lg shadow-slate-200/50 p-4 sm:p-5 mb-6">
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+
+        <!-- Current Grade Card -->
+        <div class="md:col-span-4 bg-gradient-to-br from-indigo-600 to-blue-700 rounded-xl p-4 text-white shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-indigo-100">Current Grade</span>
+            <span id="current-letter" class="px-2 py-0.5 text-xs font-bold rounded-md bg-white/20 text-white">—</span>
+          </div>
+          <div class="mt-1 flex items-baseline gap-2">
+            <span id="current-grade-val" class="text-3xl sm:text-4xl font-extrabold tracking-tight">—</span>
+          </div>
+          <p id="current-grade-sub" class="text-xs text-indigo-100 mt-1">
+            Based on graded categories entered so far
+          </p>
+        </div>
+
+        <!-- Potential Max Grade Card -->
+        <div class="md:col-span-4 bg-gradient-to-br from-emerald-600 to-teal-700 rounded-xl p-4 text-white shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-emerald-100">Potential Max Grade</span>
+            <span id="max-letter" class="px-2 py-0.5 text-xs font-bold rounded-md bg-white/20 text-white">A</span>
+          </div>
+          <div class="mt-1 flex items-baseline gap-2">
+            <span id="max-grade-val" class="text-3xl sm:text-4xl font-extrabold tracking-tight">100.00%</span>
+          </div>
+          <p class="text-xs text-emerald-100 mt-1">
+            Assuming 100% on all remaining ungraded items
+          </p>
+        </div>
+
+        <!-- Category Weight Breakdown Mini-Grid -->
+        <div class="md:col-span-4 grid grid-cols-2 gap-2">
+          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80">
+            <div class="flex justify-between items-center text-[11px] font-semibold text-slate-500">
+              <span>Prep (15%)</span>
+              <span id="cat-prep-pts" class="text-slate-400">0/0</span>
+            </div>
+            <div id="cat-prep-pct" class="text-base font-bold text-slate-800 mt-0.5">—</div>
+          </div>
+
+          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80">
+            <div class="flex justify-between items-center text-[11px] font-semibold text-slate-500">
+              <span>Conduct (15%)</span>
+              <span id="cat-conduct-pts" class="text-slate-400">0/0</span>
+            </div>
+            <div id="cat-conduct-pct" class="text-base font-bold text-slate-800 mt-0.5">—</div>
+          </div>
+
+          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80">
+            <div class="flex justify-between items-center text-[11px] font-semibold text-slate-500">
+              <span>Reports (55%)</span>
+              <span id="cat-reports-pts" class="text-slate-400">0/0</span>
+            </div>
+            <div id="cat-reports-pct" class="text-base font-bold text-slate-800 mt-0.5">—</div>
+          </div>
+
+          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80">
+            <div class="flex justify-between items-center text-[11px] font-semibold text-slate-500">
+              <span>Final Exam (15%)</span>
+              <span id="cat-final-pts" class="text-slate-400">0/0</span>
+            </div>
+            <div id="cat-final-pct" class="text-base font-bold text-slate-800 mt-0.5">—</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Collapsible / Compact Syllabus Letter Grade Scale Legend -->
+      <details class="mt-3 pt-2.5 border-t border-slate-100 group" open>
+        <summary class="cursor-pointer select-none flex items-center justify-between text-xs font-semibold text-slate-600 hover:text-slate-900">
+          <span class="flex items-center gap-2">
+            <span>Course Letter Grade Scale</span>
+            <span class="inline-flex items-center gap-1.5 text-[11px] font-normal text-slate-500">
+              <span class="inline-block w-2 h-2 rounded-full bg-indigo-600"></span> Current
+              <span class="inline-block w-2 h-2 rounded-full bg-emerald-600 ml-1"></span> Potential Max
+            </span>
+          </span>
+          <span class="text-[11px] text-slate-400 group-open:hidden">Show scale</span>
+          <span class="text-[11px] text-slate-400 hidden group-open:inline">Hide scale</span>
+        </summary>
+        <div id="grade-scale-grid" class="mt-2.5 grid grid-cols-4 sm:grid-cols-6 lg:grid-cols-12 gap-1.5">
+          <!-- Dynamically populated by JS -->
+        </div>
+      </details>
+    </section>
+
+    <!-- Filter / Category Navigation Tabs -->
+    <nav aria-label="Category Filter" class="flex flex-wrap gap-1.5 mb-5 bg-slate-200/70 p-1.5 rounded-xl">
+      <button type="button" data-tab="all" class="tab-btn flex-1 sm:flex-none px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-white text-indigo-700 shadow-sm transition">
+        All Categories
+      </button>
+      <button type="button" data-tab="reports" class="tab-btn flex-1 sm:flex-none px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition">
+        Reports (55%)
+      </button>
+      <button type="button" data-tab="prep" class="tab-btn flex-1 sm:flex-none px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition">
+        Preparation (15%)
+      </button>
+      <button type="button" data-tab="conduct" class="tab-btn flex-1 sm:flex-none px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition">
+        Conduct (15%)
+      </button>
+      <button type="button" data-tab="final" class="tab-btn flex-1 sm:flex-none px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition">
+        Final Exam (15%)
+      </button>
+    </nav>
+
+    <!-- Main Grade Entry Sections -->
+    <main class="space-y-6">
+
+      <!-- 1. LAB REPORTS (55%) -->
+      <section id="section-reports" class="category-section bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-4 sm:px-6 py-4 bg-slate-50/80 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 class="text-base sm:text-lg font-bold text-slate-900">Lab Reports</h2>
+              <span class="px-2.5 py-0.5 text-xs font-bold rounded-full bg-indigo-100 text-indigo-800">55% of Grade</span>
+              <span id="grace-hours-badge" class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-emerald-100 text-emerald-800">
+                24-Hr Grace Bank: 24.0 hrs left
+              </span>
+            </div>
+            <p class="text-xs text-slate-500 mt-0.5">
+              <strong class="text-slate-700">Late Policy:</strong> 0.5% of max points per hour late.
+            </p>
+          </div>
+          <div class="text-left sm:text-right">
+            <span class="text-xs text-slate-500 block">Category Standing</span>
+            <span id="header-reports-summary" class="text-sm font-bold text-slate-800">0.0 / 0 pts (—)</span>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500 bg-slate-50/40">
+                <th class="py-3 px-4">Experiment</th>
+                <th class="py-3 px-3">Raw Score</th>
+                <th class="py-3 px-3">Hours Late</th>
+                <th class="py-3 px-3">Late Penalty</th>
+                <th class="py-3 px-4 text-right">Adjusted Score</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-reports" class="divide-y divide-slate-100 text-sm">
+              <!-- Dynamically populated by JS -->
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 2. PREPARATION ASSIGNMENTS (15%) -->
+      <section id="section-prep" class="category-section bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-4 sm:px-6 py-4 bg-slate-50/80 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 class="text-base sm:text-lg font-bold text-slate-900">Preparation Assignments</h2>
+              <span class="px-2.5 py-0.5 text-xs font-bold rounded-full bg-amber-100 text-amber-800">15% of Grade</span>
+            </div>
+            <p class="text-xs text-slate-500 mt-0.5">
+              Late Policy:</strong> Flat 50% penalty if submitted late.
+            </p>
+            <!-- Mid-Semester Survey Accommodation Toggle -->
+            <div class="mt-2 inline-flex items-center gap-2 bg-amber-50/90 border border-amber-200/90 px-3 py-1.5 rounded-xl">
+              <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  id="chk-survey-drop"
+                  class="w-4 h-4 rounded border-amber-400 text-amber-600 focus:ring-amber-500"
+                />
+                <span class="text-xs font-semibold text-amber-950">
+                  Completed Mid-Semester Survey (drop lowest prep score)
+                </span>
+              </label>
+              <span id="survey-drop-badge" class="hidden text-[11px] font-bold px-2 py-0.5 rounded-md bg-amber-200/80 text-amber-950"></span>
+            </div>
+          </div>
+          <div class="text-left sm:text-right">
+            <span class="text-xs text-slate-500 block">Category Standing</span>
+            <span id="header-prep-summary" class="text-sm font-bold text-slate-800">0.0 / 0 pts (—)</span>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500 bg-slate-50/40">
+                <th class="py-3 px-4">Experiment</th>
+                <th class="py-3 px-3">Raw Score (out of 15)</th>
+                <th class="py-3 px-3">Late Submission</th>
+                <th class="py-3 px-4 text-right">Adjusted Score</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-prep" class="divide-y divide-slate-100 text-sm">
+              <!-- Dynamically populated by JS -->
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 3. CONDUCT AND TECHNIQUE (15%) -->
+      <section id="section-conduct" class="category-section bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-4 sm:px-6 py-4 bg-slate-50/80 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 class="text-base sm:text-lg font-bold text-slate-900">Conduct &amp; Technique</h2>
+              <span class="px-2.5 py-0.5 text-xs font-bold rounded-full bg-teal-100 text-teal-800">15% of Grade</span>
+            </div>
+            <p class="text-xs text-slate-500 mt-0.5">
+              All 11 Lab Sessions (RO + 10 Lab Experiments, 10 pts each).
+            </p>
+          </div>
+          <div class="text-left sm:text-right">
+            <span class="text-xs text-slate-500 block">Category Standing</span>
+            <span id="header-conduct-summary" class="text-sm font-bold text-slate-800">0.0 / 0 pts (—)</span>
+          </div>
+        </div>
+
+        <div id="grid-conduct" class="p-4 sm:p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          <!-- Dynamically populated by JS -->
+        </div>
+      </section>
+
+      <!-- 4. FINAL EXAM (15%) -->
+      <section id="section-final" class="category-section bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-4 sm:px-6 py-4 bg-slate-50/80 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 class="text-base sm:text-lg font-bold text-slate-900">Final Exam</h2>
+              <span class="px-2.5 py-0.5 text-xs font-bold rounded-full bg-purple-100 text-purple-800">15% of Grade</span>
+            </div>
+            <p class="text-xs text-slate-500 mt-0.5">
+              Comprehensive Lab Final Exam (100 points total).
+            </p>
+          </div>
+          <div class="text-left sm:text-right">
+            <span class="text-xs text-slate-500 block">Category Standing</span>
+            <span id="header-final-summary" class="text-sm font-bold text-slate-800">0.0 / 0 pts (—)</span>
+          </div>
+        </div>
+
+        <div class="p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="flex items-center gap-3">
+            <label for="input-final-score" class="text-sm font-semibold text-slate-700">
+              Final Exam Score:
+            </label>
+            <div class="flex items-center gap-2">
+              <input
+                type="number"
+                id="input-final-score"
+                min="0"
+                max="100"
+                step="0.5"
+                placeholder="—"
+                class="w-24 px-3 py-2 text-sm font-semibold rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+              <span class="text-sm font-medium text-slate-500">/ 100 pts</span>
+            </div>
+          </div>
+          <div id="final-status-badge" class="text-xs font-medium text-slate-500 bg-slate-100 px-3 py-2 rounded-xl">
+            Not yet entered (assumed 100/100 in Potential Max Grade)
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Footer Note Explaining Calculation Methodology -->
+    <footer class="mt-8 p-4 rounded-2xl bg-slate-100/80 border border-slate-200/80 text-xs text-slate-600 space-y-1.5">
+      <p class="font-bold text-slate-800">How Your Grades Are Calculated:</p>
+      <ul class="list-disc list-inside space-y-1 text-slate-600">
+        <li><strong>Category Weights:</strong> Preparation Assignments (15%), Conduct &amp; Technique (15%), Lab Reports (55%), and Final Exam (15%).</li>
+        <li><strong>24-Hour Report Grace Period Bank:</strong> Up to <strong>24.0 hours</strong> of total late time across Lab Reports are automatically forgiven (applied to 70-pt reports first to maximize your score). Any remaining late hours incur <strong>0.5% of max points per hour</strong>.</li>
+        <li><strong>Preparation Assignments:</strong> Late Preparation Assignments receive a <strong>flat 50% penalty</strong> on earned points. Checking the Mid-Semester Survey Credit box drops your single lowest Preparation Assignment score once two or more scores are entered.</li>
+        <li><strong>Current Grade:</strong> Weighted average of only the assignments you have entered so far—–blank future assignments are not considered.</li>
+        <li><strong>Potential Max Grade:</strong> Assumes you earn <strong>100% of all remaining points</strong> in every category (including ungraded labs and the Final Exam).</li>
+      </ul>
+    </footer>
+
+  </div>
+
+  <script>
+    /**
+     * Course Grade & Potential Calculator
+     * Self-contained logic for weighted categories, late penalties, localStorage persistence,
+     * syllabus 12-tier letter grade mapping, and live recalculation.
+     */
+    (function () {
+      'use strict';
+
+      // Course Configuration
+      const STORAGE_KEY = 'lab_course_grade_calc_v1';
+
+      const WEIGHTS = {
+        prep: 0.15,
+        conduct: 0.15,
+        reports: 0.55,
+        final: 0.15,
+      };
+
+      // Exact Syllabus Grading Scale Breakdown
+      const GRADE_SCALE = [
+        { letter: 'A',  min: 93.0, range: '100 – 93%' },
+        { letter: 'A-', min: 89.0, range: '92.9 – 89%' },
+        { letter: 'B+', min: 85.0, range: '88.9 – 85%' },
+        { letter: 'B',  min: 80.0, range: '84.9 – 80%' },
+        { letter: 'B-', min: 76.0, range: '79.9 – 76%' },
+        { letter: 'C+', min: 72.0, range: '75.9 – 72%' },
+        { letter: 'C',  min: 67.0, range: '71.9 – 67%' },
+        { letter: 'C-', min: 63.0, range: '66.9 – 63%' },
+        { letter: 'D+', min: 59.0, range: '62.9 – 59%' },
+        { letter: 'D',  min: 54.0, range: '58.9 – 54%' },
+        { letter: 'D-', min: 50.0, range: '53.9 – 50%' },
+        { letter: 'F',  min: -Infinity, range: '≤ 49.9%' },
+      ];
+
+      const LAB_EXPERIMENTS = [
+        { code: 'CB', name: 'Experiment CB' },
+        { code: 'BT', name: 'Experiment BT' },
+        { code: 'HY', name: 'Experiment HY' },
+        { code: 'LR', name: 'Experiment LR' },
+        { code: 'CR', name: 'Experiment CR' },
+        { code: 'SY', name: 'Experiment SY' },
+        { code: 'FD', name: 'Experiment FD' },
+        { code: 'PT', name: 'Experiment PT' },
+        { code: 'AI', name: 'Experiment AI' },
+        { code: 'OA', name: 'Experiment OA' },
+      ];
+
+      const ALL_SESSIONS = [
+        { code: 'RO', name: 'RO (Orientation)', reportMax: 20, hasPrep: false },
+        ...LAB_EXPERIMENTS.map((exp) => ({
+          code: exp.code,
+          name: exp.name,
+          reportMax: 70,
+          hasPrep: true,
+        })),
+      ];
+
+      // Build initial blank state
+      function getDefaultState() {
+        const reports = {};
+        const prep = {};
+        const conduct = {};
+
+        ALL_SESSIONS.forEach((s) => {
+          reports[s.code] = { score: '', hoursLate: '', max: s.reportMax };
+          conduct[s.code] = { score: '', max: 10 };
+          if (s.hasPrep) {
+            prep[s.code] = { score: '', isLate: false, max: 15 };
+          }
+        });
+
+        return {
+          reports,
+          prep,
+          conduct,
+          final: { score: '', max: 100 },
+          accommodations: {
+            surveyCompleted: false,
+          },
+        };
+      }
+
+      // Load saved state safely from localStorage
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return getDefaultState();
+          const parsed = JSON.parse(raw);
+          const def = getDefaultState();
+
+          ALL_SESSIONS.forEach((s) => {
+            if (parsed.reports && parsed.reports[s.code]) {
+              def.reports[s.code].score = parsed.reports[s.code].score ?? '';
+              def.reports[s.code].hoursLate = parsed.reports[s.code].hoursLate ?? '';
+            }
+            if (parsed.conduct && parsed.conduct[s.code]) {
+              def.conduct[s.code].score = parsed.conduct[s.code].score ?? '';
+            }
+            if (s.hasPrep && parsed.prep && parsed.prep[s.code]) {
+              def.prep[s.code].score = parsed.prep[s.code].score ?? '';
+              def.prep[s.code].isLate = Boolean(parsed.prep[s.code].isLate);
+            }
+          });
+
+          if (parsed.final) {
+            def.final.score = parsed.final.score ?? '';
+          }
+          if (parsed.accommodations) {
+            def.accommodations.surveyCompleted = Boolean(parsed.accommodations.surveyCompleted);
+          }
+          return def;
+        } catch (err) {
+          console.warn('Could not load saved grades:', err);
+          return getDefaultState();
+        }
+      }
+
+      let state = loadState();
+
+      // Save state safely to localStorage
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          console.warn('Could not save grades to localStorage:', err);
+        }
+      }
+
+      // Map percentage to syllabus letter grade
+      function getLetterGrade(pct) {
+        if (pct === null || pct === undefined || Number.isNaN(pct)) return '—';
+        const rounded = Math.round(pct * 100) / 100;
+        for (let i = 0; i < GRADE_SCALE.length; i++) {
+          if (rounded >= GRADE_SCALE[i].min) {
+            return GRADE_SCALE[i].letter;
+          }
+        }
+        return 'F';
+      }
+
+      // Format numeric value cleanly
+      function fmtNum(val, decimals = 1) {
+        return Number(val).toFixed(decimals);
+      }
+
+      // Render Syllabus Letter Grade Scale Legend with active badges
+      function renderGradeScaleLegend(currentLetter, maxLetter) {
+        const container = document.getElementById('grade-scale-grid');
+        if (!container) return;
+
+        container.innerHTML = GRADE_SCALE.map((tier) => {
+          const isCurrent = tier.letter === currentLetter;
+          const isMax = tier.letter === maxLetter;
+
+          let cardClasses = 'bg-slate-50 border-slate-200/80 text-slate-700';
+          if (isCurrent && isMax) {
+            cardClasses = 'bg-indigo-50 border-indigo-400 ring-1 ring-indigo-400 text-indigo-950';
+          } else if (isCurrent) {
+            cardClasses = 'bg-indigo-50/90 border-indigo-400 text-indigo-950';
+          } else if (isMax) {
+            cardClasses = 'bg-emerald-50/90 border-emerald-400 text-emerald-950';
+          }
+
+          return `
+            <div class="relative rounded-lg border px-2 py-1.5 text-center transition ${cardClasses}">
+              <div class="flex items-center justify-center gap-1">
+                <span class="text-xs font-extrabold">${tier.letter}</span>
+                ${isCurrent ? '<span title="Current Grade Standing" class="w-1.5 h-1.5 rounded-full bg-indigo-600"></span>' : ''}
+                ${isMax ? '<span title="Potential Max Standing" class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>' : ''}
+              </div>
+              <div class="text-[10px] text-slate-500 leading-tight mt-0.5">${tier.range}</div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // Render all dynamic rows & inputs
+      function renderAllInputs() {
+        // 1. Lab Reports Table
+        const tbodyReports = document.getElementById('tbody-reports');
+        tbodyReports.innerHTML = ALL_SESSIONS.map((s) => {
+          const item = state.reports[s.code];
+          const isRO = s.code === 'RO';
+          return `
+            <tr class="hover:bg-slate-50/70 transition">
+              <td class="py-3 px-4 font-semibold text-slate-800 whitespace-nowrap">
+                <div class="flex items-center gap-2">
+                  <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg text-xs font-bold ${isRO ? 'bg-indigo-50 text-indigo-700' : 'bg-indigo-50 text-indigo-700'}">
+                    ${s.code}
+                  </span>
+                  <span>${s.name}</span>
+                </div>
+              </td>
+              <td class="py-3 px-3 whitespace-nowrap">
+                <div class="inline-flex items-center gap-1.5">
+                  <input
+                    type="number"
+                    data-cat="reports"
+                    data-code="${s.code}"
+                    data-field="score"
+                    min="0"
+                    max="${s.reportMax}"
+                    step="0.5"
+                    value="${item.score}"
+                    placeholder="—"
+                    aria-label="${s.name} Report Score"
+                    class="w-20 px-2.5 py-1.5 text-sm font-semibold rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  />
+                  <span class="text-xs font-medium text-slate-400">/ ${s.reportMax}</span>
+                </div>
+              </td>
+              <td class="py-3 px-3 whitespace-nowrap">
+                <div class="inline-flex items-center gap-1.5">
+                  <input
+                    type="number"
+                    data-cat="reports"
+                    data-code="${s.code}"
+                    data-field="hoursLate"
+                    min="0"
+                    step="0.5"
+                    value="${item.hoursLate}"
+                    placeholder="0"
+                    aria-label="${s.name} Report Hours Late"
+                    class="w-20 px-2.5 py-1.5 text-sm font-medium rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  />
+                  <span class="text-xs text-slate-400">hrs</span>
+                </div>
+              </td>
+              <td class="py-3 px-3 whitespace-nowrap">
+                <span id="rep-penalty-${s.code}" class="text-xs font-medium text-slate-400">0.0% (0.0 pts)</span>
+              </td>
+              <td class="py-3 px-4 text-right whitespace-nowrap">
+                <span id="rep-adj-${s.code}" class="text-sm font-bold text-slate-400">— / ${s.reportMax}</span>
+              </td>
+            </tr>
+          `;
+        }).join('');
+
+        // 2. Preparation Assignments Table
+        const tbodyPrep = document.getElementById('tbody-prep');
+        tbodyPrep.innerHTML = LAB_EXPERIMENTS.map((exp) => {
+          const item = state.prep[exp.code];
+          return `
+            <tr id="prep-row-${exp.code}" class="hover:bg-slate-50/70 transition">
+              <td class="py-3 px-4 font-semibold text-slate-800 whitespace-nowrap">
+                <div class="flex items-center gap-2">
+                  <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg text-xs font-bold bg-amber-50 text-amber-800">
+                    ${exp.code}
+                  </span>
+                  <span>${exp.name}</span>
+                  <span id="prep-dropped-tag-${exp.code}" class="hidden px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-md bg-amber-200 text-amber-950">
+                    Dropped
+                  </span>
+                </div>
+              </td>
+              <td class="py-3 px-3 whitespace-nowrap">
+                <div class="inline-flex items-center gap-1.5">
+                  <input
+                    type="number"
+                    data-cat="prep"
+                    data-code="${exp.code}"
+                    data-field="score"
+                    min="0"
+                    max="15"
+                    step="0.5"
+                    value="${item.score}"
+                    placeholder="—"
+                    aria-label="${exp.name} Preparation Score"
+                    class="w-20 px-2.5 py-1.5 text-sm font-semibold rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                  />
+                  <span class="text-xs font-medium text-slate-400">/ 15</span>
+                </div>
+              </td>
+              <td class="py-3 px-3 whitespace-nowrap">
+                <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    data-cat="prep"
+                    data-code="${exp.code}"
+                    data-field="isLate"
+                    ${item.isLate ? 'checked' : ''}
+                    class="w-4 h-4 rounded border-slate-300 text-rose-600 focus:ring-rose-500"
+                  />
+                  <span class="text-xs font-medium ${item.isLate ? 'text-rose-600 font-semibold' : 'text-slate-600'}">
+                    Late (-50%)
+                  </span>
+                </label>
+              </td>
+              <td class="py-3 px-4 text-right whitespace-nowrap">
+                <span id="prep-adj-${exp.code}" class="text-sm font-bold text-slate-400">— / 15</span>
+              </td>
+            </tr>
+          `;
+        }).join('');
+
+        // 3. Conduct & Technique Grid
+        const gridConduct = document.getElementById('grid-conduct');
+        gridConduct.innerHTML = ALL_SESSIONS.map((s) => {
+          const item = state.conduct[s.code];
+          const isRO = s.code === 'RO';
+          return `
+            <div class="flex items-center justify-between p-3 rounded-xl border border-slate-200/90 bg-slate-50/50 hover:bg-slate-50 transition">
+              <div class="flex items-center gap-2.5">
+                <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg text-xs font-bold ${isRO ? 'bg-teal-100 text-teal-800' : 'bg-teal-100 text-teal-800'}">
+                  ${s.code}
+                </span>
+                <span class="text-sm font-semibold text-slate-800">${s.name}</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <input
+                  type="number"
+                  data-cat="conduct"
+                  data-code="${s.code}"
+                  data-field="score"
+                  min="0"
+                  max="10"
+                  step="0.5"
+                  value="${item.score}"
+                  placeholder="—"
+                  aria-label="${s.name} Conduct Score"
+                  class="w-16 px-2 py-1.5 text-sm font-semibold text-center rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-teal-500"
+                />
+                <span class="text-xs font-medium text-slate-400">/ 10</span>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        // 4. Sync Final Exam input & Survey Accommodation checkbox
+        document.getElementById('input-final-score').value = state.final.score;
+        const surveyChk = document.getElementById('chk-survey-drop');
+        if (surveyChk) {
+          surveyChk.checked = Boolean(state.accommodations.surveyCompleted);
+        }
+      }
+
+      // Core Calculation & UI Update Engine
+      function recalculateAll() {
+        // --- A. REPORTS (55%) WITH AUTOMATIC 24-HOUR LATE GRACE BANK ---
+        let repEarned = 0;
+        let repGradedMax = 0;
+        let repTotalMax = 0;
+
+        // Allocate up to 24.0 grace hours to highest-point reports first (70-pt labs before 20-pt RO)
+        // so students automatically receive the maximum point forgiveness.
+        const GRACE_TOTAL = 24.0;
+        let graceRemaining = GRACE_TOTAL;
+        const graceAppliedByCode = {};
+
+        const prioritizedSessions = [...ALL_SESSIONS].sort((a, b) => b.reportMax - a.reportMax);
+        prioritizedSessions.forEach((s) => {
+          const hrsVal = Math.max(0, parseFloat(state.reports[s.code].hoursLate) || 0);
+          const forgiven = Math.min(hrsVal, graceRemaining);
+          graceAppliedByCode[s.code] = forgiven;
+          graceRemaining = Math.max(0, graceRemaining - forgiven);
+        });
+
+        const graceUsed = GRACE_TOTAL - graceRemaining;
+        const graceBadge = document.getElementById('grace-hours-badge');
+        if (graceBadge) {
+          if (graceUsed === 0) {
+            graceBadge.textContent = '24-Hr Grace Bank: 24.0 hrs left';
+            graceBadge.className = 'px-2.5 py-0.5 text-xs font-semibold rounded-full bg-emerald-100 text-emerald-800';
+          } else if (graceRemaining > 0) {
+            graceBadge.textContent = `24-Hr Grace Bank: ${fmtNum(graceUsed, 1)} hrs used (${fmtNum(graceRemaining, 1)} left)`;
+            graceBadge.className = 'px-2.5 py-0.5 text-xs font-semibold rounded-full bg-teal-100 text-teal-800';
+          } else {
+            graceBadge.textContent = '24-Hr Grace Bank: 24.0 / 24.0 hrs used';
+            graceBadge.className = 'px-2.5 py-0.5 text-xs font-semibold rounded-full bg-amber-100 text-amber-800';
+          }
+        }
+
+        ALL_SESSIONS.forEach((s) => {
+          const item = state.reports[s.code];
+          repTotalMax += s.reportMax;
+
+          const rawVal = parseFloat(item.score);
+          const hrsVal = Math.max(0, parseFloat(item.hoursLate) || 0);
+          const forgivenHrs = graceAppliedByCode[s.code] || 0;
+          const chargeableHrs = Math.max(0, hrsVal - forgivenHrs);
+
+          const penaltyPct = chargeableHrs * 0.5;
+          const penaltyPts = (penaltyPct / 100) * s.reportMax;
+
+          const penEl = document.getElementById(`rep-penalty-${s.code}`);
+          const adjEl = document.getElementById(`rep-adj-${s.code}`);
+
+          if (hrsVal > 0 && chargeableHrs === 0) {
+            penEl.textContent = `0.0% (${fmtNum(forgivenHrs, 1)}h forgiven)`;
+            penEl.className = 'text-xs font-semibold text-emerald-600';
+          } else if (hrsVal > 0 && forgivenHrs > 0) {
+            penEl.textContent = `-${fmtNum(penaltyPct, 1)}% (-${fmtNum(penaltyPts, 2)} pts; ${fmtNum(forgivenHrs, 1)}h forgiven)`;
+            penEl.className = 'text-xs font-semibold text-rose-600';
+          } else if (chargeableHrs > 0) {
+            penEl.textContent = `-${fmtNum(penaltyPct, 1)}% (-${fmtNum(penaltyPts, 2)} pts)`;
+            penEl.className = 'text-xs font-semibold text-rose-600';
+          } else {
+            penEl.textContent = '0.0% (0.0 pts)';
+            penEl.className = 'text-xs font-medium text-slate-400';
+          }
+
+          if (!Number.isNaN(rawVal) && item.score !== '') {
+            const clampedRaw = Math.max(0, Math.min(s.reportMax, rawVal));
+            const adjScore = Math.max(0, clampedRaw - penaltyPts);
+            repEarned += adjScore;
+            repGradedMax += s.reportMax;
+
+            adjEl.textContent = `${fmtNum(adjScore, 2)} / ${s.reportMax}`;
+            adjEl.className = 'text-sm font-bold text-slate-900';
+          } else {
+            adjEl.textContent = `— / ${s.reportMax}`;
+            adjEl.className = 'text-sm font-bold text-slate-400';
+          }
+        });
+
+        const repRemainingMax = repTotalMax - repGradedMax;
+        const repCurrentPct = repGradedMax > 0 ? (repEarned / repGradedMax) * 100 : null;
+        const repPotentialPct = ((repEarned + repRemainingMax) / repTotalMax) * 100;
+
+        document.getElementById('cat-reports-pts').textContent = `${fmtNum(repEarned, 1)}/${repGradedMax}`;
+        document.getElementById('cat-reports-pct').textContent = repCurrentPct !== null ? `${fmtNum(repCurrentPct, 1)}%` : '—';
+        document.getElementById('header-reports-summary').textContent =
+          `${fmtNum(repEarned, 1)} / ${repGradedMax} graded pts` +
+          (repCurrentPct !== null ? ` (${fmtNum(repCurrentPct, 1)}%)` : ' (—)');
+
+        // --- B. PREPARATION ASSIGNMENTS (15%) WITH SURVEY LOWEST-DROP ACCOMMODATION ---
+        const prepEntries = [];
+        LAB_EXPERIMENTS.forEach((exp) => {
+          const item = state.prep[exp.code];
+          const rawVal = parseFloat(item.score);
+          const hasScore = !Number.isNaN(rawVal) && item.score !== '';
+          const clampedRaw = hasScore ? Math.max(0, Math.min(15, rawVal)) : null;
+          const adjScore = hasScore ? (item.isLate ? clampedRaw * 0.5 : clampedRaw) : null;
+
+          prepEntries.push({
+            code: exp.code,
+            isLate: item.isLate,
+            hasScore,
+            adjScore,
+          });
+        });
+
+        // Determine which prep (if any) is dropped via the Mid-Semester Survey accommodation
+        const gradedPreps = prepEntries.filter((p) => p.hasScore);
+        let droppedPrepCode = null;
+        if (state.accommodations.surveyCompleted && gradedPreps.length >= 2) {
+          let lowest = gradedPreps[0];
+          for (let i = 1; i < gradedPreps.length; i++) {
+            if (gradedPreps[i].adjScore < lowest.adjScore) {
+              lowest = gradedPreps[i];
+            }
+          }
+          droppedPrepCode = lowest.code;
+        }
+
+        const surveyBadge = document.getElementById('survey-drop-badge');
+        if (surveyBadge) {
+          if (state.accommodations.surveyCompleted && droppedPrepCode) {
+            surveyBadge.textContent = `Dropped: ${droppedPrepCode}`;
+            surveyBadge.classList.remove('hidden');
+          } else if (state.accommodations.surveyCompleted) {
+            surveyBadge.textContent = 'Enter 2+ preps to apply drop';
+            surveyBadge.classList.remove('hidden');
+          } else {
+            surveyBadge.classList.add('hidden');
+          }
+        }
+
+        let prepEarned = 0;
+        let prepGradedMax = 0;
+        // If survey is completed, total prep denominator drops 1 assignment (135 pts instead of 150 pts)
+        const prepTotalMax = state.accommodations.surveyCompleted ? 135 : 150;
+
+        prepEntries.forEach((entry) => {
+          const adjEl = document.getElementById(`prep-adj-${entry.code}`);
+          const rowEl = document.getElementById(`prep-row-${entry.code}`);
+          const tagEl = document.getElementById(`prep-dropped-tag-${entry.code}`);
+          const isDropped = entry.code === droppedPrepCode;
+
+          if (rowEl && tagEl) {
+            if (isDropped) {
+              rowEl.className = 'bg-amber-50/60 transition';
+              tagEl.classList.remove('hidden');
+            } else {
+              rowEl.className = 'hover:bg-slate-50/70 transition';
+              tagEl.classList.add('hidden');
+            }
+          }
+
+          if (entry.hasScore) {
+            if (!isDropped) {
+              prepEarned += entry.adjScore;
+              prepGradedMax += 15;
+            }
+
+            if (isDropped) {
+              adjEl.textContent = `${fmtNum(entry.adjScore, 2)} / 15 (dropped)`;
+              adjEl.className = 'text-sm font-semibold line-through text-slate-400';
+            } else {
+              adjEl.textContent = `${fmtNum(entry.adjScore, 2)} / 15`;
+              adjEl.className = entry.isLate
+                ? 'text-sm font-bold text-amber-700'
+                : 'text-sm font-bold text-slate-900';
+            }
+          } else {
+            adjEl.textContent = '— / 15';
+            adjEl.className = 'text-sm font-bold text-slate-400';
+          }
+        });
+
+        const prepRemainingMax = Math.max(0, prepTotalMax - prepGradedMax);
+        const prepCurrentPct = prepGradedMax > 0 ? (prepEarned / prepGradedMax) * 100 : null;
+        const prepPotentialPct = ((prepEarned + prepRemainingMax) / prepTotalMax) * 100;
+
+        document.getElementById('cat-prep-pts').textContent = `${fmtNum(prepEarned, 1)}/${prepGradedMax}`;
+        document.getElementById('cat-prep-pct').textContent = prepCurrentPct !== null ? `${fmtNum(prepCurrentPct, 1)}%` : '—';
+        document.getElementById('header-prep-summary').textContent =
+          `${fmtNum(prepEarned, 1)} / ${prepGradedMax} graded pts` +
+          (prepCurrentPct !== null ? ` (${fmtNum(prepCurrentPct, 1)}%)` : ' (—)');
+
+        // --- C. CONDUCT & TECHNIQUE (15%) ---
+        let condEarned = 0;
+        let condGradedMax = 0;
+        let condTotalMax = 0;
+
+        ALL_SESSIONS.forEach((s) => {
+          const item = state.conduct[s.code];
+          condTotalMax += 10;
+
+          const rawVal = parseFloat(item.score);
+          if (!Number.isNaN(rawVal) && item.score !== '') {
+            const clampedRaw = Math.max(0, Math.min(10, rawVal));
+            condEarned += clampedRaw;
+            condGradedMax += 10;
+          }
+        });
+
+        const condRemainingMax = condTotalMax - condGradedMax;
+        const condCurrentPct = condGradedMax > 0 ? (condEarned / condGradedMax) * 100 : null;
+        const condPotentialPct = ((condEarned + condRemainingMax) / condTotalMax) * 100;
+
+        document.getElementById('cat-conduct-pts').textContent = `${fmtNum(condEarned, 1)}/${condGradedMax}`;
+        document.getElementById('cat-conduct-pct').textContent = condCurrentPct !== null ? `${fmtNum(condCurrentPct, 1)}%` : '—';
+        document.getElementById('header-conduct-summary').textContent =
+          `${fmtNum(condEarned, 1)} / ${condGradedMax} graded pts` +
+          (condCurrentPct !== null ? ` (${fmtNum(condCurrentPct, 1)}%)` : ' (—)');
+
+        // --- D. FINAL EXAM (15%) ---
+        const finalRaw = parseFloat(state.final.score);
+        const hasFinal = !Number.isNaN(finalRaw) && state.final.score !== '';
+        const finalEarned = hasFinal ? Math.max(0, Math.min(100, finalRaw)) : 0;
+        const finalGradedMax = hasFinal ? 100 : 0;
+        const finalCurrentPct = hasFinal ? finalEarned : null;
+        const finalPotentialPct = hasFinal ? finalEarned : 100;
+
+        document.getElementById('cat-final-pts').textContent = hasFinal ? `${fmtNum(finalEarned, 1)}/100` : '0/0';
+        document.getElementById('cat-final-pct').textContent = finalCurrentPct !== null ? `${fmtNum(finalCurrentPct, 1)}%` : '—';
+        document.getElementById('header-final-summary').textContent = hasFinal
+          ? `${fmtNum(finalEarned, 1)} / 100 pts (${fmtNum(finalCurrentPct, 1)}%)`
+          : '0.0 / 0 pts (—)';
+
+        const finalBadge = document.getElementById('final-status-badge');
+        if (hasFinal) {
+          finalBadge.textContent = `Entered: ${fmtNum(finalEarned, 1)}% (locks in Final Exam weight)`;
+          finalBadge.className = 'text-xs font-semibold text-purple-800 bg-purple-100 px-3 py-2 rounded-xl';
+        } else {
+          finalBadge.textContent = 'Not yet entered (assumed 100/100 in Potential Max Grade)';
+          finalBadge.className = 'text-xs font-medium text-slate-500 bg-slate-100 px-3 py-2 rounded-xl';
+        }
+
+        // --- E. OVERALL CURRENT & POTENTIAL MAX GRADES ---
+        let activeWeightSum = 0;
+        let weightedEarnedSum = 0;
+
+        if (prepCurrentPct !== null) {
+          activeWeightSum += WEIGHTS.prep;
+          weightedEarnedSum += prepCurrentPct * WEIGHTS.prep;
+        }
+        if (condCurrentPct !== null) {
+          activeWeightSum += WEIGHTS.conduct;
+          weightedEarnedSum += condCurrentPct * WEIGHTS.conduct;
+        }
+        if (repCurrentPct !== null) {
+          activeWeightSum += WEIGHTS.reports;
+          weightedEarnedSum += repCurrentPct * WEIGHTS.reports;
+        }
+        if (finalCurrentPct !== null) {
+          activeWeightSum += WEIGHTS.final;
+          weightedEarnedSum += finalCurrentPct * WEIGHTS.final;
+        }
+
+        const currentOverallPct = activeWeightSum > 0 ? weightedEarnedSum / activeWeightSum : null;
+        const maxOverallPct =
+          prepPotentialPct * WEIGHTS.prep +
+          condPotentialPct * WEIGHTS.conduct +
+          repPotentialPct * WEIGHTS.reports +
+          finalPotentialPct * WEIGHTS.final;
+
+        const currentLetter = getLetterGrade(currentOverallPct);
+        const maxLetter = getLetterGrade(maxOverallPct);
+
+        document.getElementById('current-grade-val').textContent =
+          currentOverallPct !== null ? `${fmtNum(currentOverallPct, 2)}%` : '—';
+        document.getElementById('current-letter').textContent = currentLetter;
+        document.getElementById('current-grade-sub').textContent =
+          activeWeightSum > 0
+            ? `Normalized across ${Math.round(activeWeightSum * 100)}% of active category weights`
+            : 'Enter any score below to calculate standing';
+
+        document.getElementById('max-grade-val').textContent = `${fmtNum(maxOverallPct, 2)}%`;
+        document.getElementById('max-letter').textContent = maxLetter;
+
+        // Highlight active tiers on the Course Letter Grade Scale
+        renderGradeScaleLegend(currentLetter, maxLetter);
+      }
+
+      // Toast Notification Banner (No alert() or confirm() allowed)
+      let toastTimeout = null;
+      function showToast(message, type = 'info', actions = []) {
+        const banner = document.getElementById('toast-banner');
+        const msgEl = document.getElementById('toast-message');
+        const actEl = document.getElementById('toast-actions');
+
+        if (toastTimeout) {
+          clearTimeout(toastTimeout);
+          toastTimeout = null;
+        }
+
+        const styles = {
+          info: 'bg-indigo-50 border-indigo-200 text-indigo-900',
+          warn: 'bg-amber-50 border-amber-300 text-amber-950',
+          success: 'bg-emerald-50 border-emerald-200 text-emerald-900',
+        };
+
+        banner.className = `mb-4 p-3 rounded-xl border text-xs sm:text-sm font-medium flex items-center justify-between transition-all ${styles[type] || styles.info}`;
+        msgEl.textContent = message;
+        actEl.innerHTML = '';
+
+        actions.forEach((act) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.textContent = act.label;
+          btn.className = act.primary
+            ? 'px-3 py-1 rounded-lg text-xs font-bold bg-rose-600 text-white hover:bg-rose-700 transition'
+            : 'px-3 py-1 rounded-lg text-xs font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 transition';
+          btn.addEventListener('click', () => {
+            banner.classList.add('hidden');
+            if (act.onClick) act.onClick();
+          });
+          actEl.appendChild(btn);
+        });
+
+        banner.classList.remove('hidden');
+
+        if (actions.length === 0) {
+          toastTimeout = setTimeout(() => {
+            banner.classList.add('hidden');
+          }, 3500);
+        }
+      }
+
+      // Event Delegation for Inputs & Controls
+      function attachEventListeners() {
+        document.addEventListener('input', (e) => {
+          const target = e.target;
+          if (!(target instanceof HTMLInputElement)) return;
+
+          const cat = target.dataset.cat;
+          const code = target.dataset.code;
+          const field = target.dataset.field;
+
+          if (cat && code && field) {
+            state[cat][code][field] = target.value;
+            saveState();
+            recalculateAll();
+          } else if (target.id === 'input-final-score') {
+            state.final.score = target.value;
+            saveState();
+            recalculateAll();
+          }
+        });
+
+        document.addEventListener('change', (e) => {
+          const target = e.target;
+          if (!(target instanceof HTMLInputElement)) return;
+
+          const cat = target.dataset.cat;
+          const code = target.dataset.code;
+          const field = target.dataset.field;
+
+          if (cat === 'prep' && code && field === 'isLate') {
+            state.prep[code].isLate = target.checked;
+            const labelSpan = target.parentElement.querySelector('span');
+            if (labelSpan) {
+              labelSpan.className = target.checked
+                ? 'text-xs font-semibold text-rose-600'
+                : 'text-xs font-medium text-slate-600';
+            }
+            saveState();
+            recalculateAll();
+          } else if (target.id === 'chk-survey-drop') {
+            state.accommodations.surveyCompleted = target.checked;
+            saveState();
+            recalculateAll();
+          }
+        });
+
+        // Category Filter Tabs
+        document.querySelectorAll('.tab-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const tab = btn.dataset.tab;
+
+            document.querySelectorAll('.tab-btn').forEach((b) => {
+              b.className = 'tab-btn flex-1 sm:flex-none px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition';
+            });
+            btn.className = 'tab-btn flex-1 sm:flex-none px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-white text-indigo-700 shadow-sm transition';
+
+            document.querySelectorAll('.category-section').forEach((sec) => {
+              if (tab === 'all' || sec.id === `section-${tab}`) {
+                sec.classList.remove('hidden');
+              } else {
+                sec.classList.add('hidden');
+              }
+            });
+          });
+        });
+
+        // Reset All Button with inline confirmation
+        document.getElementById('btn-reset').addEventListener('click', () => {
+          showToast('Clear all entered grades and reset the calculator?', 'warn', [
+            {
+              label: 'Yes, Reset Everything',
+              primary: true,
+              onClick: () => {
+                state = getDefaultState();
+                saveState();
+                renderAllInputs();
+                recalculateAll();
+                showToast('All grades have been cleared.', 'info');
+              },
+            },
+            {
+              label: 'Cancel',
+              primary: false,
+            },
+          ]);
+        });
+      }
+
+      // Initialize on DOM ready
+      function init() {
+        renderAllInputs();
+        attachEventListeners();
+        recalculateAll();
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+      } else {
+        init();
+      }
+    })();
+  </script>
+</body>
+</html>
