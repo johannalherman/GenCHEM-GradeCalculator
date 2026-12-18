@@ -80,13 +80,13 @@
         <div class="md:col-span-4 bg-gradient-to-br from-indigo-600 to-blue-700 rounded-xl p-4 text-white shadow-sm">
           <div class="flex items-center justify-between">
             <span class="text-xs font-semibold uppercase tracking-wider text-indigo-100">Current Grade</span>
-            <span id="current-letter" class="px-2 py-0.5 text-xs font-bold rounded-md bg-white/20 text-white">—</span>
+            <span id="current-grade-val" class="px-2.5 py-0.5 text-base font-bold rounded-md bg-white/20 text-white">—</span>
           </div>
           <div class="mt-1 flex items-baseline gap-2">
-            <span id="current-grade-val" class="text-3xl sm:text-4xl font-extrabold tracking-tight">—</span>
+            <span id="current-letter" class="text-3xl sm:text-4xl font-extrabold tracking-tight">—</span>
           </div>
           <p id="current-grade-sub" class="text-xs text-indigo-100 mt-1">
-            Based on graded categories entered so far
+            Based on only graded items
           </p>
         </div>
 
@@ -94,13 +94,13 @@
         <div class="md:col-span-4 bg-gradient-to-br from-emerald-600 to-teal-700 rounded-xl p-4 text-white shadow-sm">
           <div class="flex items-center justify-between">
             <span class="text-xs font-semibold uppercase tracking-wider text-emerald-100">Potential Max Grade</span>
-            <span id="max-letter" class="px-2 py-0.5 text-xs font-bold rounded-md bg-white/20 text-white">A</span>
+            <span id="max-grade-val" class="px-2.5 py-0.5 text-base font-bold rounded-md bg-white/20 text-white">100.00%</span>
           </div>
           <div class="mt-1 flex items-baseline gap-2">
-            <span id="max-grade-val" class="text-3xl sm:text-4xl font-extrabold tracking-tight">100.00%</span>
+            <span id="max-letter" class="text-3xl sm:text-4xl font-extrabold tracking-tight">A</span>
           </div>
           <p class="text-xs text-emerald-100 mt-1">
-            Assuming 100% on all remaining ungraded items
+            Assuming 100% on ungraded items
           </p>
         </div>
 
@@ -957,8 +957,8 @@
         document.getElementById('current-letter').textContent = currentLetter;
         document.getElementById('current-grade-sub').textContent =
           activeWeightSum > 0
-            ? `Normalized across ${Math.round(activeWeightSum * 100)}% of active category weights`
-            : 'Enter any score below to calculate standing';
+            ? `Includes ${Math.round(activeWeightSum * 100)}% of grade category weights`
+            : 'Enter at least one score to calculate';
 
         document.getElementById('max-grade-val').textContent = `${fmtNum(maxOverallPct, 2)}%`;
         document.getElementById('max-letter').textContent = maxLetter;
